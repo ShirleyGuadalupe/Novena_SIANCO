@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Kahoot del equipo SIANCO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="logo.png">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg1:#7a0f1d;--bg2:#0d4a2a;--tx:#fff;--card:rgba(0,0,0,.35);--gold:#ffd24a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Trebuchet MS",Verdana,sans-serif;color:var(--tx);background:linear-gradient(135deg,var(--bg1),var(--bg2)) fixed}
+#app{max-width:1200px;margin:0 auto;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+img.logo{max-width:min(320px,60vw);border-radius:16px;background:#fff;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.lg{display:flex;align-items:center;justify-content:center;gap:10px}.lg svg{flex:none;max-width:12vw}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:12px;z-index:3;background:repeating-linear-gradient(45deg,#e21b3c 0 14px,#fff 14px 28px)}
+body::before{top:0}body::after{bottom:0}
+#app{position:relative;z-index:1}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#snow span{position:absolute;top:-8vh;color:#fff;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}}
+h1{margin:0;font-size:clamp(24px,4vw,44px)}
+.card{background:var(--card);border-radius:16px;padding:16px;width:100%}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 26px;font-size:20px;cursor:pointer;background:var(--gold);color:#3a1a00}
+button:disabled{opacity:.5;cursor:default}
+input{font:inherit;font-size:20px;padding:12px;border-radius:10px;border:2px solid var(--gold);width:100%;max-width:360px;text-align:center}
+.av{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:420px;width:100%}
+.av button{padding:6px;font-size:30px;background:rgba(255,255,255,.15)}
+.av button.on{background:var(--gold);outline:3px solid #fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{background:rgba(255,255,255,.18);border-radius:999px;padding:6px 14px;font-size:20px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.o{border-radius:12px;padding:16px;font-size:clamp(16px,2.6vw,30px);font-weight:700;display:flex;gap:10px;align-items:center;text-align:left;color:#fff;min-height:70px}
+button.o{width:100%}
+.dim{opacity:.35}.ok{outline:5px solid #fff}
+.q{font-size:clamp(26px,5vw,56px);font-weight:800;line-height:1.15}
+.tm{font-size:clamp(40px,7vw,80px);font-weight:900;background:var(--gold);color:#3a1a00;border-radius:50%;width:1.6em;height:1.6em;display:flex;align-items:center;justify-content:center}
+.row{display:flex;gap:16px;align-items:center;justify-content:space-between;width:100%}
+.bars{display:flex;gap:10px;align-items:flex-end;height:120px;width:100%}
+.bars div{flex:1;border-radius:8px 8px 0 0;min-height:6px;font-weight:800}
+.pod{display:flex;gap:18px;align-items:flex-end;justify-content:center;width:100%}
+.pod div{border-radius:14px 14px 0 0;padding:14px;width:min(40%,260px);font-size:22px}
+.big{font-size:60px}
+.sm{font-size:16px;opacity:.85}
+.top{display:flex;justify-content:space-between;padding:6px 14px;background:rgba(255,255,255,.12);border-radius:10px;font-size:22px;margin-top:6px}
+</style></head><body><div id="app"></div>
+<script>
+const LOGO='logo.png';
+const Q=[
+["¿Cuál es el lema del sexto día de la novena?",["María, enséñanos a vivir en oración.","Quédate con nosotros, Señor, para vivir la caridad.","Caminemos juntos hacia la fe.","Jesús, aumenta nuestra esperanza."],1],
+["¿Cuál es el signo que representa el sexto día?",["Una vela encendida.","Un pan y una copa.","Una canasta de alimentos.","Una imagen de la Virgen."],2],
+["¿Qué llevaba María cuando salió al encuentro de Isabel?",["A Jesús en su seno.","Una canasta de alimentos.","Una ofrenda económica.","Una carta del Señor."],0],
+["¿A qué lugar se dirigió María para visitar a Isabel?",["A Jerusalén.","A Belén.","A Nazaret.","A una ciudad de Judá."],3],
+["¿Cómo reaccionó la criatura en el vientre de Isabel cuando escuchó el saludo de María?",["Se quedó dormida.","Saltó de alegría.","Comenzó a llorar.","Permaneció quieta."],1],
+["¿Qué exclamó Isabel al recibir a María?",["¡Bendita tú entre las mujeres!","¡Bienvenida a mi casa!","¡Alabado sea el Señor!","¡Gracias por venir a visitarme!"],0],
+["Según el Evangelio, ¿qué virtud demostró María al visitar a Isabel?",["La paciencia.","La obediencia.","La caridad.","La humildad."],2],
+["Después de recibir el mensaje del Señor, ¿qué hizo María?",["Se quedó en casa descansando.","Esperó a que Isabel la visitara.","Se dedicó únicamente a orar.","Salió con prontitud a servir a Isabel."],3],
+["Según la meditación, ¿qué nos impulsa a hacer el encuentro con Cristo?",["A salir al encuentro de los demás.","A preocuparnos solamente por nosotros.","A buscar riquezas materiales.","A alejarnos de las dificultades."],0],
+["¿A quiénes debemos prestar especial atención y ayudar según la meditación?",["A quienes tienen más recursos.","A quienes viven cerca de nosotros solamente.","A los más pobres y necesitados.","A quienes pueden devolvernos el favor."],2],
+["¿Qué situaciones atraviesan muchas familias y se mencionan en la meditación?",["Viajes, celebraciones y vacaciones.","Pobreza, hambre, enfermedad y soledad.","Trabajo, estudio y diversión.","Cambios de casa y mudanzas."],1],
+["¿Qué nos invita a hacer el Señor en este sexto día?",["Esperar a que los demás nos busquen.","Guardar nuestros alimentos.","Preocuparnos por nuestras propias necesidades.","Salir de nosotros mismos para ayudar a quienes lo necesitan."],3],
+["Durante la Eucaristía, ¿qué realizan los fieles como gesto de caridad?",["Depositan su ofrenda económica en el lugar dispuesto.","Encienden una vela por cada familia.","Entregan una carta al sacerdote.","Reparten flores entre los asistentes."],0],
+["¿Qué propone la proyección misionera del sexto día?",["Organizar una fiesta para la comunidad.","Decorar la iglesia con flores.","Llevar alimentos no perecederos para compartir con las familias necesitadas.","Realizar una competencia entre los vecinos."],2],
+["¿Qué nos enseña el ejemplo de María en este sexto día?",["Que debemos esperar a que nos pidan ayuda.","Que debemos servir a los demás con alegría y amor.","Que la caridad consiste únicamente en dar dinero.","Que debemos preocuparnos primero por nuestras cosas."],1]];
+const AV=['🎅','🤶','🧝','🦌','⛄','🎄','🎁','🔔','⭐','🍪','🧦','❄️'];
+const COL=['#e21b3c','#1368ce','#d89e00','#26890c'],SYM=['▲','◆','●','■'],T=15;
+const $=document.getElementById('app');
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const put=(...n)=>{$.replaceChildren(...n)};
+const cane=f=>`<svg viewBox="0 0 70 124" width="46" height="92" style="transform:scaleX(${f})"><path d="M18 120V40a20 20 0 0 1 40 0" fill="none" stroke="#fff" stroke-width="13"/><path d="M18 120V40a20 20 0 0 1 40 0" fill="none" stroke="#e21b3c" stroke-width="13" stroke-dasharray="9 9"/></svg>`;
+const logo=()=>{const d=h('div','lg'),i=h('img','logo'),a=h('div'),b=h('div');i.src=LOGO;i.alt='SIANCO';a.innerHTML=cane(1);b.innerHTML=cane(-1);d.append(a,i,b);return d};
+(()=>{const d=document.createElement('div');d.id='snow';for(let k=0;k<26;k++){const e=h('span','','❄');e.style.cssText='left:'+Math.random()*100+'%;font-size:'+(12+Math.random()*20)+'px;animation-duration:'+(7+Math.random()*9)+'s;animation-delay:-'+Math.random()*12+'s';d.append(e)}document.body.prepend(d)})();
+const opt=(k,txt,tag)=>{const o=h(tag||'div','o');o.style.background=COL[k];o.append(h('span','',SYM[k]),h('span','',txt));return o};
+const qs=new URLSearchParams(location.search);let isHost=qs.has('admin'),code=(qs.get('sala')||'').toLowerCase(),online=false,conns=[],link=null,rt=0;
+const H={};let peerCb=()=>{};
+const room={on:(t,f)=>{H[t]=f},onPeers:f=>{peerCb=f},
+ emit:(t,d)=>new Promise((ok,no)=>{const m={t,d};if(isHost){conns.filter(c=>c.open).forEach(c=>c.send(m));ok()}else if(link&&link.open){link.send(m);ok()}else no()})};
+const route=m=>{if(m&&H[m.t])H[m.t]({data:m.d})};
+const rid=()=>Math.random().toString(36).slice(2,7);
+const net=()=>{const e=document.getElementById('st');if(e)e.textContent=online?'🟢 Conectado':'🔴 Conectando con el administrador…'};
+let tries=0;
+function hostNet(){
+ try{code=localStorage.getItem('sianco-code')||''}catch(e){}
+ code=code||rid();const peer=new Peer('sianco-'+code);
+ peer.on('error',e=>{if(e.type=='unavailable-id'){peer.destroy();if(++tries>4){code=rid();tries=0}try{localStorage.setItem('sianco-code',code)}catch(x){}setTimeout(hostNet,1500)}});
+ peer.on('open',()=>{try{localStorage.setItem('sianco-code',code)}catch(e){}url=location.href.split(/[?#]/)[0]+'?sala='+code;online=true;hostView()});
+ peer.on('connection',c=>{c.on('open',()=>{conns.push(c);peerCb()});c.on('data',route);c.on('close',()=>{conns=conns.filter(x=>x!=c)})});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+function playerNet(){
+ const peer=new Peer();
+ const again=ms=>{clearTimeout(rt);rt=setTimeout(go,ms)};
+ const go=()=>{link=peer.connect('sianco-'+code,{reliable:true});
+  link.on('open',()=>{online=true;net();if(P.joined)sendJoin()});link.on('data',route);
+  link.on('close',()=>{online=false;net();again(2000)})};
+ peer.on('open',go);
+ peer.on('error',e=>{online=false;net();if(e.type=='peer-unavailable')again(3000)});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+
+/* ============ ADMINISTRADOR ============ */
+const S={ph:'lobby',i:-1,t0:0,pl:{},ans:{},left:T,d:[0,0,0,0]};
+let dirty=false,tk=0,url=location.href.split('#')[0],hk='';
+const rank=()=>Object.entries(S.pl).sort((a,b)=>b[1].pts-a[1].pts||a[1].tt-b[1].tt);
+function msg(){const m={ph:S.ph,i:S.i,left:Math.ceil(Math.max(0,S.left)),n:Object.keys(S.pl).length,ac:Object.keys(S.ans).length,ids:Object.keys(S.pl)};
+ if(S.ph=='rv'||S.ph=='end'){m.r={};rank().forEach(([id,p],k)=>m.r[id]=[p.g,p.pts,k+1])}
+ if(S.ph=='rv'){m.c=Q[S.i][2];m.d=S.d}
+ if(S.ph=='end')m.top=rank().slice(0,2).map(([id,p])=>[p.n,p.a,p.pts]);
+ return m}
+const send=()=>{dirty=false;room.emit('state',msg()).catch(()=>{})};
+function nextQ(){S.i++;if(S.i>=Q.length){S.ph='end'}else{S.ph='q';S.ans={};S.t0=Date.now();S.left=T;for(const p of Object.values(S.pl))p.g=0}hostView();send()}
+function reveal(){S.ph='rv';S.d=[0,0,0,0];const ok=Q[S.i][2];
+ for(const[id,p]of Object.entries(S.pl)){const a=S.ans[id];p.g=0;
+  if(a){S.d[a.c]++;p.tt+=a.el;if(a.c==ok){p.g=Math.round(1000*(1-a.el/T/2));p.pts+=p.g}}else p.tt+=T}
+ hostView();send()}
+function onJoin(m){const d=m.data||{};const id=String(d.id||'').slice(0,8);if(!id)return;
+ const n=String(d.n||'Invitado').trim().slice(0,14)||'Invitado',a=AV[d.a|0]?d.a|0:0;
+ const p=S.pl[id];if(p){p.n=n;p.a=a}else S.pl[id]={n,a,pts:0,tt:0,g:0};
+ dirty=true;if(S.ph=='lobby')hostView()}
+function onAns(m){const d=m.data||{};const id=String(d.id||'');if(S.ph!='q'||!S.pl[id]||S.ans[id]||d.q!==S.i)return;
+ const c=d.c|0;if(c<0||c>3)return;const el=(Date.now()-S.t0)/1000;if(el>T+.8)return;
+ S.ans[id]={c,el:Math.min(el,T)};dirty=true;const e=document.getElementById('ac');if(e)e.textContent=Object.keys(S.ans).length+' / '+Object.keys(S.pl).length}
+function tick(){tk++;
+ if(S.ph=='q'){S.left=T-(Date.now()-S.t0)/1000;const t=document.getElementById('tm');if(t)t.textContent=Math.max(0,Math.ceil(S.left));
+  const np=Object.keys(S.pl).length;if(S.left<=0||(np&&Object.keys(S.ans).length>=np))return reveal()}
+ if(dirty||tk%(S.ph=='q'?4:12)==0)send()}
+function hostView(){
+ const key=S.ph+S.i;
+ if(S.ph=='lobby'){
+  if(!online)return put(logo(),h('div','sm','Conectando con el servidor…'));
+  const qr=h('div');qr.style.cssText='background:#fff;padding:12px;border-radius:12px;display:inline-block';
+  try{new QRCode(qr,{text:url,width:230,height:230})}catch(e){qr.textContent='QR no disponible'}
+  const chips=h('div','chips');Object.values(S.pl).forEach(p=>chips.append(h('span','chip',AV[p.a]+' '+p.n)));
+  const go=h('button','','▶ Iniciar Kahoot');go.disabled=!Object.keys(S.pl).length;go.onclick=nextQ;
+  const c=h('div','card');c.append(h('div','sm','Escanea el QR para unirte'),qr,h('div','sm','Código de sala: '+code),h('div','sm',url));
+  const j=h('div','card');j.append(h('h2','','Jugadores conectados: '+Object.keys(S.pl).length),chips);
+  return put(logo(),h('h1','','🎄 Kahoot del equipo SIANCO 🎄'),h('div','sm','Sexto día de la novena de navidad'),c,j,go)}
+ if(S.ph=='q'||S.ph=='rv'){
+  const rv=S.ph=='rv',[q,o,ok]=Q[S.i];
+  const top=h('div','row');const t=h('div','tm',rv?'✓':Math.ceil(S.left));t.id='tm';
+  const ac=h('div','big',Object.keys(S.ans).length+' / '+Object.keys(S.pl).length);ac.id='ac';ac.style.fontSize='34px';
+  top.append(h('div','chip','Pregunta '+(S.i+1)+' de '+Q.length),t,ac);
+  const g=h('div','opts');o.forEach((x,k)=>{const e=opt(k,x);if(rv)e.classList.add(k==ok?'ok':'dim');g.append(e)});
+  const n=[top,h('div','q',q),g];
+  if(rv){const b=h('div','bars');S.d.forEach((v,k)=>{const d=h('div','',v);d.style.background=COL[k];d.style.height=Math.max(6,v/Math.max(1,...S.d)*110)+'px';b.append(d)});
+   const lb=h('div','card');lb.append(h('b','','Top 5'));rank().slice(0,5).forEach(([id,p],k)=>{const r=h('div','top');r.append(h('span','',(k+1)+'. '+AV[p.a]+' '+p.n),h('span','',p.pts+(p.g?'  (+'+p.g+')':'')));lb.append(r)});
+   const nx=h('button','',S.i+1>=Q.length?'🏆 Ver podio':'Siguiente ▶');nx.onclick=nextQ;n.push(b,lb,nx)}
+  return put(...n)}
+ const r=rank().slice(0,2),pod=h('div','pod');
+ const cols=['#ffd24a','#c9d3dc'],med=['🥇','🥈'],hs=['300px','220px'];
+ r.forEach(([id,p],k)=>{const d=h('div');d.style.cssText='background:'+cols[k]+';color:#222;height:'+hs[k];d.append(h('div','big',med[k]),h('div','big',AV[p.a]),h('b','',p.n),h('div','',p.pts+' puntos'));pod.append(d)});
+ put(logo(),h('h1','','🎉 ¡Ganadores del Kahoot SIANCO! 🎉'),pod,h('div','sm','¡Feliz novena de navidad!'))}
+
+/* ============ PARTICIPANTE ============ */
+const P={id:Math.random().toString(36).slice(2,7),n:'',a:0,joined:false,ansI:-1,pick:-1,lj:0};
+let M=null,vk='';
+const sendJoin=()=>{P.lj=Date.now();room.emit('join',{id:P.id,n:P.n,a:P.a}).catch(()=>{})};
+function joinView(){
+ const inp=h('input');inp.placeholder='Tu nombre';inp.maxLength=14;inp.value=P.n;
+ const g=h('div','av');AV.forEach((x,k)=>{const b=h('button',k==P.a?'on':'',x);b.onclick=()=>{P.a=k;[...g.children].forEach((c,j)=>c.className=j==k?'on':'')};g.append(b)});
+ const go=h('button','','¡Entrar!');go.onclick=()=>{P.n=inp.value.trim();if(!P.n){inp.focus();return}if(!online){net();return}P.joined=true;sendJoin();vk='';playerView()};
+ const n=[logo(),h('h1','','Kahoot SIANCO'),h('div','sm','Elige tu avatar navideño y escribe tu nombre'),g,inp,go];
+ const st=h('div','sm');st.id='st';n.push(st);put(...n);net()}
+function playerView(){
+ if(!P.joined)return joinView();
+ const ph=M?M.ph:'lobby',key=P.joined+ph+(M?M.i:'')+P.ansI;
+ if(key==vk){const t=document.getElementById('tm');if(t&&M)t.textContent=M.left;return}
+ vk=key;
+ const me=h('div','chip',AV[P.a]+' '+P.n);
+ if(ph=='lobby')return put(logo(),me,h('h1','','¡Estás dentro!'),h('div','sm','Mira la pantalla principal; el Kahoot comenzará pronto 🎁'));
+ if(ph=='q'){
+  const [q,o]=Q[M.i];
+  if(P.ansI==M.i){const t=h('div','tm',M.left);t.id='tm';return put(me,h('h1','','Respuesta enviada ✓'),t,h('div','sm','Esperando a los demás…'))}
+  const t=h('div','tm',M.left);t.id='tm';t.style.fontSize='34px';
+  const g=h('div','opts');g.style.gridTemplateColumns='1fr';
+  o.forEach((x,k)=>{const b=opt(k,x,'button');b.onclick=()=>{P.ansI=M.i;P.pick=k;room.emit('ans',{id:P.id,q:M.i,c:k}).catch(()=>{});playerView()};g.append(b)});
+  return put(t,h('div','sm',(M.i+1)+' / '+Q.length+' — '+q),g)}
+ const r=(M.r&&M.r[P.id])||[0,0,'-'];
+ if(ph=='rv'){const ok=r[0]>0,no=P.ansI!=M.i;
+  return put(me,h('div','big',ok?'✅':'❌'),h('h1','',ok?'¡Correcto! +'+r[0]:no?'Tiempo agotado':'Incorrecto'),h('div','chip','Puntos: '+r[1]+' · Puesto: '+r[2]),h('div','sm','Respuesta correcta: '+Q[M.i][1][M.c]))}
+ const w=r[2]<=2;
+ put(me,h('div','big',w?(r[2]==1?'🥇':'🥈'):'🎄'),h('h1','',w?'¡Ganaste el puesto '+r[2]+'!':'¡Gracias por participar!'),h('div','chip','Puntos: '+r[1]+' · Puesto: '+r[2]))}
+function onState(m){M=m.data;if(!M||typeof M!='object')return;
+ if(P.joined&&M.ids&&!M.ids.includes(P.id)&&Date.now()-P.lj>2500)sendJoin();
+ if(!isHost)playerView()}
+
+/* ============ ARRANQUE ============ */
+put(logo(),h('div','sm','Conectando…'));
+if(isHost){room.on('join',onJoin);room.on('ans',onAns);room.onPeers(()=>{dirty=true});setInterval(tick,250);hostNet()}
+else{room.on('state',onState);
+ if(code){playerNet();playerView()}
+ else{const i=h('input');i.placeholder='Código de sala';const b=h('button','','Entrar');b.onclick=()=>{code=i.value.trim().toLowerCase();if(code){playerNet();playerView()}};
+  put(logo(),h('h1','','Kahoot SIANCO'),h('div','sm','Escanea el QR del administrador o escribe el código'),i,b)}}
+</script></body></html>
