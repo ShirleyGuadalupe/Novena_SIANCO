@@ -324,13 +324,13 @@ const P={id:Math.random().toString(36).slice(2,7),n:'',a:0,joined:false,ansI:-1,
 let M=null,vk='';
 const sendJoin=()=>{P.lj=Date.now();room.emit('join',{id:P.id,n:P.n,a:P.a}).catch(()=>{})};
 function joinView(){
- const inp=h('input');inp.placeholder='Tu nombre';inp.maxLength=14;inp.value=P.n;
+ const inp=h('input');inp.id='nm';inp.placeholder='Tu nombre';inp.maxLength=14;inp.value=P.n;
  const g=h('div','av');AV.forEach((x,k)=>{const b=h('button',k==P.a?'on':'',x);b.onclick=()=>{P.a=k;[...g.children].forEach((c,j)=>c.className=j==k?'on':'')};g.append(b)});
  const go=h('button','','¡Entrar!');go.onclick=()=>{P.n=inp.value.trim();if(!P.n){inp.focus();return}if(!online){net();return}P.joined=true;sendJoin();vk='';playerView()};
  const n=[logo(),h('h1','','Kahoot SIANCO'),h('div','sm','Elige tu avatar navideño y escribe tu nombre'),g,inp,go];
  const st=h('div','sm');st.id='st';n.push(st);put(...n);net()}
 function playerView(){
- if(!P.joined)return joinView();
+ if(!P.joined){if(!document.getElementById('nm'))joinView();return}
  const ph=M?M.ph:'lobby',key=P.joined+ph+(M?M.i:'')+P.ansI;
  if(key==vk){const t=document.getElementById('tm');if(t&&M)t.textContent=M.left;return}
  vk=key;
