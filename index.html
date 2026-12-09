@@ -237,11 +237,19 @@ function hostNet(){
  peer.on('connection',c=>{c.on('open',()=>{conns.push(c);peerCb()});c.on('data',route);c.on('close',()=>{conns=conns.filter(x=>x!=c)})});
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
 function playerNet(){
- const peer=new Peer();
+ restore();
+ const peer=new Peer();let last=Date.now();
  const again=ms=>{clearTimeout(rt);rt=setTimeout(go,ms)};
- const go=()=>{link=peer.connect('sianco-'+code,{reliable:true});
-  link.on('open',()=>{online=true;net();if(P.joined)sendJoin()});link.on('data',route);
-  link.on('close',()=>{online=false;net();again(2000)})};
+ const go=()=>{clearTimeout(rt);if(peer.disconnected){try{peer.reconnect()}catch(e){}}
+  const old=link;link=null;if(old)try{old.close()}catch(e){}
+  last=Date.now();const l=link=peer.connect('sianco-'+code,{reliable:true});if(!l)return again(2000);
+  l.on('open',()=>{if(l!==link)return;last=Date.now();online=true;net();if(P.joined)sendJoin()});
+  l.on('data',m=>{if(l!==link)return;last=Date.now();route(m)});
+  l.on('close',()=>{if(l!==link)return;online=false;net();again(2000)})};
+ /* vigilante: si no llega nada del administrador, reconecta solo */
+ const check=()=>{if(link&&Date.now()-last>(link.open?8000:12000)){online=false;net();go()}};
+ setInterval(check,2000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  peer.on('open',go);
  peer.on('error',e=>{online=false;net();if(e.type=='peer-unavailable')again(3000)});
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
@@ -322,7 +330,9 @@ function hostView(){
 /* ============ PARTICIPANTE ============ */
 const P={id:Math.random().toString(36).slice(2,7),n:'',a:0,joined:false,ansI:-1,pick:-1,lj:0};
 let M=null,vk='';
-const sendJoin=()=>{P.lj=Date.now();room.emit('join',{id:P.id,n:P.n,a:P.a}).catch(()=>{})};
+const save=()=>{try{localStorage.setItem('sianco-p-'+code,JSON.stringify({id:P.id,n:P.n,a:P.a,joined:P.joined,ansI:P.ansI,at:Date.now()}))}catch(e){}};
+function restore(){try{const d=JSON.parse(localStorage.getItem('sianco-p-'+code));if(d&&Date.now()-d.at<7200000)Object.assign(P,{id:d.id,n:d.n,a:d.a,joined:d.joined,ansI:d.ansI})}catch(e){}}
+const sendJoin=()=>{save();P.lj=Date.now();room.emit('join',{id:P.id,n:P.n,a:P.a}).catch(()=>{})};
 function joinView(){
  const inp=h('input');inp.id='nm';inp.placeholder='Tu nombre';inp.maxLength=14;inp.value=P.n;
  const g=h('div','av');AV.forEach((x,k)=>{const b=h('button',k==P.a?'on':'',x);b.onclick=()=>{P.a=k;[...g.children].forEach((c,j)=>c.className=j==k?'on':'')};g.append(b)});
@@ -341,7 +351,7 @@ function playerView(){
   if(P.ansI==M.i){const t=h('div','tm',M.left);t.id='tm';return put(me,h('h1','','Respuesta enviada ✓'),t,h('div','sm','Esperando a los demás…'))}
   const t=h('div','tm',M.left);t.id='tm';t.style.fontSize='34px';
   const g=h('div','opts');g.style.gridTemplateColumns='1fr';
-  o.forEach((x,k)=>{const b=opt(k,x,'button');b.onclick=()=>{P.ansI=M.i;P.pick=k;room.emit('ans',{id:P.id,q:M.i,c:k}).catch(()=>{});playerView()};g.append(b)});
+  o.forEach((x,k)=>{const b=opt(k,x,'button');b.onclick=()=>{P.ansI=M.i;P.pick=k;save();room.emit('ans',{id:P.id,q:M.i,c:k}).catch(()=>{});playerView()};g.append(b)});
   return put(t,h('div','sm',(M.i+1)+' / '+Q.length+' — '+q),g)}
  if(ph==='suspense'){
   const wait=h('section','suspense');
@@ -354,6 +364,7 @@ function playerView(){
  const w=r[2]<=2;
  put(me,h('div','big',w?(r[2]==1?'🥇':'🥈'):'🎄'),h('h1','',w?'¡Ganaste el puesto '+r[2]+'!':'¡Gracias por participar!'),h('div','chip','Puntos: '+r[1]+' · Puesto: '+r[2]))}
 function onState(m){M=m.data;if(!M||typeof M!='object')return;
+ if(M.ph=='lobby')P.ansI=-1;
  if(P.joined&&M.ids&&!M.ids.includes(P.id)&&Date.now()-P.lj>2500)sendJoin();
  if(!isHost)playerView()}
 
